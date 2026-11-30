@@ -1,4 +1,4 @@
-[![Profile - GameSpice addon](docs/banner.png)](https://moddingcommunity.com/a/110-gs-profile)
+[![Profile - GameSpice addon](https://raw.githubusercontent.com/gamespice-platform/profile/main/docs/banner.png)](https://moddingcommunity.com/a/110-gs-profile)
 
 One YAML file per NPC, weapon or player class, instead of one big config.
 
