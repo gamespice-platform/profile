@@ -8,7 +8,19 @@ One YAML file per NPC, weapon or player class, instead of one big config.
 
 Features: tiers (addon, game, user, server), `extends`, `extra:` values, folder profiles with child sets, environment and command-line overrides, and a headless validator (`tools/profile_check.gd`).
 
-## Install
+## What it does
+
+| Feature | State |
+| --- | --- |
+| One YAML file per NPC, weapon or player class (`GSProfile`) | Works |
+| List, load and validate a set (`GSProfileSet`) | Works |
+| Tiers (addon, game, user, server), `extends` and `extra:` values | Works |
+| Folder profiles with child sets | Works |
+| Environment and command-line overrides | Works |
+| Live edits on a server, gated by permission (`GSProfileRuntime`) | Works |
+| Headless validator (`tools/profile_check.gd`) | Works |
+
+## Install / Getting started
 
 1. Copy `addons/gs_profile/` and GameSpice Core's `addons/gs_core/` into your project.
 2. Enable them in *Project > Project Settings > Plugins*.
@@ -23,6 +35,11 @@ Only GameSpice Core is required. Config paths and file formats are GameSpice Cor
 | Server game | `cfg/server/game/<game>/` |
 
 These classes used to live in GameSpice Core (before API level 22); their names did not change. Full reference: [docs/profiles.md](docs/profiles.md).
+
+```bash
+git clone https://github.com/gamespice-platform/profile
+cp -r profile/addons/gs_profile your-project/addons/   # then enable the plugin; copy gs_core too
+```
 
 ## Develop
 
