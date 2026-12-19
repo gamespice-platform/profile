@@ -3,7 +3,7 @@ extends Node
 ## The `box` kind: defaults, round trip through yml, validation of the dict keys, per-server override, live edit with rollback.
 
 const SECTIONS := 6
-const CHECKS := 38
+const CHECKS := 41
 const BASE := "user://box_profile_selftest"
 
 var _passed := 0
@@ -154,7 +154,14 @@ func _profile_view() -> void:
 	add_child(v)
 	var svc := GSRegistry.get_service(GSProfileView.SERVICE)
 	_ck(svc == v and svc.has_method(&"open_profile"), "registered as gs_profile_view with open_profile")
-	_ck(not v.can_open() and not v.open_profile("u1"), "nothing to open with no opener or url")
+	v.card_enabled = false
+	_ck(not v.can_open() and not v.open_profile("u1"), "nothing to open with no opener, url or card")
+	v.card_enabled = true
+	_ck(v.open_row({"user_id": "u1", "name": "Ann", "score": 7}) and v.card_open(), "no opener: the minimal card shows")
+	var card := v.get_child(0).find_child("ProfileCard", true, false)
+	_ck(card != null and card.find_child("Name", true, false).text == "Ann", "the card names the player")
+	v.close_card()
+	_ck(not v.card_open() and not v.open_profile(""), "close_card puts it away; an empty id opens nothing")
 	var seen: Array = []
 	v.opener = func(uid: String) -> void: seen.append(uid)
 	_ck(v.can_open() and v.open_profile("u1") and seen == ["u1"], "the opener gets the user id")

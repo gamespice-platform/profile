@@ -7,6 +7,6 @@ extends RefCounted
 # 1: GSProfileSet, GSProfile, GSProfileRuntime and tools/profile_check.gd, moved out of
 #    GameSpice Core (API level 22) with their class names, cfg paths and file formats unchanged.
 # 2: GSBoxProfiles (the `box` kind).
-# 3: GSProfileView (the `gs_profile_view` service a scoreboard row click opens a player profile through).
+# 3: GSProfileView (the `gs_profile_view` service a scoreboard row click opens a player profile through; with no opener or url it shows a minimal card, `open_row(row)`).
 const LEVEL := 3
 const OLDEST := 1
