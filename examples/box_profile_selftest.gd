@@ -2,8 +2,8 @@ extends Node
 
 ## The `box` kind: defaults, round trip through yml, validation of the dict keys, per-server override, live edit with rollback.
 
-const SECTIONS := 5
-const CHECKS := 33
+const SECTIONS := 6
+const CHECKS := 38
 const BASE := "user://box_profile_selftest"
 
 var _passed := 0
@@ -19,6 +19,7 @@ func _ready() -> void:
 	_server_override()
 	_live_edit()
 	_check_tool()
+	_profile_view()
 	_clean()
 	print("%d sections, %d passed, %d failed" % [_section_count, _passed, _failed])
 	var bad := _failed > 0 or _section_count != SECTIONS or _passed + _failed != CHECKS
@@ -144,3 +145,20 @@ func _check_tool() -> void:
 	var names := (GSBoxProfiles.schema() as Array).map(func(f: Dictionary) -> String: return f["name"])
 	for k in ["title", "colour", "drop", "duration", "outcomes", "sounds", "open_seconds", "lifetime", "enabled", "carryable", "deploy_seconds"]:
 		_ck(k in names, "schema has " + k)
+
+
+func _profile_view() -> void:
+	_section("the profile view service")
+	var v := GSProfileView.new()
+	v.register_service = true
+	add_child(v)
+	var svc := GSRegistry.get_service(GSProfileView.SERVICE)
+	_ck(svc == v and svc.has_method(&"open_profile"), "registered as gs_profile_view with open_profile")
+	_ck(not v.can_open() and not v.open_profile("u1"), "nothing to open with no opener or url")
+	var seen: Array = []
+	v.opener = func(uid: String) -> void: seen.append(uid)
+	_ck(v.can_open() and v.open_profile("u1") and seen == ["u1"], "the opener gets the user id")
+	_ck(not v.open_profile(""), "an empty id opens nothing")
+	remove_child(v)
+	_ck(GSRegistry.get_service(GSProfileView.SERVICE) == null, "unregistered on leaving the tree")
+	v.free()
