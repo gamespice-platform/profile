@@ -70,6 +70,10 @@ All fourteen games vendor it:
 
 The whole collection is at [zeesgames.com](https://zeesgames.com).
 
+## Documentation
+
+- [`docs/profiles.md`](docs/profiles.md): GSProfileSet/GSProfile: per-entity yml profiles, tiers, extends, folders, the user tier, the validator, adopters.
+
 ## Status
 
 GameSpice is still a big work in progress and in active development. A lot of it works, but it is not ready yet.

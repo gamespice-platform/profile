@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Profiles: `GSProfileSet` and `GSProfile`
 
 One file per entity (an NPC, a weapon, a player class) instead of one big config. `GSProfileSet` lists, loads and validates a kind's profiles; `GSProfile` is one loaded profile. Kinds are generic and singular: `npc`, `weapon`, `class`.
@@ -13,7 +15,7 @@ Two tiers with the same shape, a user tier and a server tier:
 | user | `user://cfg/user/<kind>/<id>.yml` | the player, in a solo or listen-host game only (below) |
 | server | `cfg/server/addon/<addon_name>/<kind>/<id>.yml`, then `cfg/server/game/<game>/<kind>/<id>.yml` (strongest) | the operator |
 
-The old `cfg/server/<kind>/<id>.yml` is still read, under the mirrored files, through `GSCfgLegacy` with one WARN per file (removal 2026-12-31); when the mirrored file for the same id exists it wins whole. Each tier is looked up under every config root, weakest first (`res://cfg`, next to the executable, `user://cfg`, `--config DIR`), as [addon-config.md](addon-config.md). Precedence, weakest first: schema defaults < addon < game < user < server < environment < command line. A game file may hold only the keys it changes. Works from `res://` (packs) and `user://`; exports need `cfg/*` in the preset's `include_filter`.
+The old `cfg/server/<kind>/<id>.yml` is still read, under the mirrored files, through `GSCfgLegacy` with one WARN per file (removal 2026-12-31); when the mirrored file for the same id exists it wins whole. Each tier is looked up under every config root, weakest first (`res://cfg`, next to the executable, `user://cfg`, `--config DIR`), as [addon-config.md](../../gs-core/docs/addon-config.md). Precedence, weakest first: schema defaults < addon < game < user < server < environment < command line. A game file may hold only the keys it changes. Works from `res://` (packs) and `user://`; exports need `cfg/*` in the preset's `include_filter`.
 
 The directory names are singular (`addon/`, `game/`, `server/addon/`, `server/game/`). The plural names (`addons/`, `games/`, `server/addons/`, `server/games/`) are read the same way, through `GSCfgLegacy` with one WARN per file until 2026-12-31, and the singular file wins whole. `examples/profile_selftest` checks each.
 
