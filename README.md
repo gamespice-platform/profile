@@ -2,6 +2,8 @@
 
 One YAML file per NPC, weapon or player class, instead of one big config.
 
+Requires Godot 4.7+.
+
 - `GSProfileSet` lists, loads and validates all profiles of one kind.
 - `GSProfile` is one loaded profile.
 - `GSProfileRuntime` applies live edits on a server, gated by permission.
