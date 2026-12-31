@@ -1,5 +1,5 @@
 class_name GSProfileSet
-extends RefCounted
+extends GSSimProfileSet
 
 ## A directory of per-entity profiles (NPCs, weapons, classes): lists, loads and validates them. See docs/profiles.md.
 ## One file per profile (`<kind>/<id>.yml`, or a folder with child sets). Tiers, weakest first: schema defaults < addon < game
@@ -85,58 +85,6 @@ static func set_user_tier(enabled: bool) -> void:
 	GSAddonConfig.user_tier_enabled = enabled
 
 
-## Config roots, weakest first: `res://cfg`, next to the executable, `user://cfg`, `--config DIR`.
-static func default_roots() -> PackedStringArray:
-	var out := PackedStringArray(["res://cfg"])
-	var exe := OS.get_executable_path().get_base_dir()
-	if exe != "":
-		out.append(exe.path_join("cfg"))
-	out.append("user://cfg")
-	var given := GSAddonConfig._config_dir_arg()
-	if given != "":
-		out.append(given)
-	return out
-
-
-## Ids found on disk across all tiers, sorted; no file is opened.
-func list_ids() -> PackedStringArray:
-	var seen := {}
-	for dir in _tier_dirs().values():
-		for d in dir:
-			for f in DirAccess.get_files_at(d):
-				if f.get_extension().to_lower() == EXTENSION:
-					seen[f.get_basename()] = true
-			for sub in DirAccess.get_directories_at(d):
-				if FileAccess.file_exists(d.path_join(sub).path_join(sub + "." + EXTENSION)) \
-						or FileAccess.file_exists(d.path_join(sub).path_join(FOLDER_FILE + "." + EXTENSION)):
-					seen[sub] = true
-	for id in implicit_ids:
-		seen[id] = true
-	for id in added_ids:
-		seen[id] = true
-	for id in seen.keys():
-		if is_removed(id):
-			seen.erase(id)
-	var out := PackedStringArray(seen.keys())
-	out.sort()
-	return out
-
-
-## True when some tier has a file for [param id].
-func has_id(id: String) -> bool:
-	return _id_ok(id) and not is_removed(id) and (implicit_ids.has(id) or added_ids.has(id) or not _files_for(id).is_empty())
-
-
-## True when [param id] was removed: at runtime, or by a `<id>.deleted` marker in the server tier.
-func is_removed(id: String) -> bool:
-	if removed_ids.has(id):
-		return true
-	for d in _tier_dirs()[TIER_SERVER]:
-		if FileAccess.file_exists(d.path_join(id + "." + TOMBSTONE)):
-			return true
-	return false
-
-
 ## Makes a new profile [param id] that exists in the runtime layer only. Refuses a taken or bad id.
 func add_id(id: String) -> GSResult:
 	if not _id_ok(id):
@@ -177,11 +125,6 @@ func load_profile(id: String) -> GSResult:
 	if res.ok:
 		_cache[id] = res.value
 	return res
-
-
-## Forgets loaded profiles so the next load reads the files again.
-func clear_cache() -> void:
-	_cache.clear()
 
 
 ## Replaces the runtime layer of [param id] (empty [param paths] clears it) and drops its cache.
@@ -348,92 +291,8 @@ func describe_lines() -> PackedStringArray:
 
 # Internals
 
-func _id_ok(id: String) -> bool:
-	return not (id.strip_edges().is_empty() or id.contains("/") or id.contains("\\") or id.contains(":") or id.contains(".."))
-
-
-func _roots() -> PackedStringArray:
-	return roots if not roots.is_empty() else default_roots()
-
-
-## tier -> existing directories for [param rel], weakest first: tier outermost, then root order.
-func _tier_dirs(rel: String = "") -> Dictionary:
-	if rel == "":
-		rel = rel_path
-	var out := {TIER_ADDON: [], TIER_GAME: [], TIER_USER: [], TIER_SERVER: []}
-	if user_tier_enabled:
-		var ud := user_root.path_join(TIER_USER).path_join(rel)
-		if DirAccess.dir_exists_absolute(ud):
-			out[TIER_USER].append(ud)
-	var use_addon := addon_name != ""
-	var use_game := game != ""
-	if use_addon and not _id_ok(addon_name):
-		push_error("GSProfileSet: bad addon name '%s'" % addon_name)
-		use_addon = false
-	if use_game and not _id_ok(game):
-		push_error("GSProfileSet: bad game name '%s'" % game)
-		use_game = false
-	# [tier, dir under a root, used, name, singular dir that supersedes it or ""], weakest first: an old
-	# plural dir or the pre-mirror cfg/server/<kind>/ comes before the singular one that wins over it.
-	# A renamed game's former ids (GSAddonConfig.register_former_game) are read under its own id.
-	var names: PackedStringArray = GSAddonConfig.game_names(game) if use_game else PackedStringArray()
-	var steps: Array = [[TIER_ADDON, "addons", use_addon, addon_name, "addon"], [TIER_ADDON, "addon", use_addon, addon_name, ""]]
-	for pair in [["games", "game"], ["game", ""]]:
-		for n in names:
-			steps.append([TIER_GAME, pair[0], true, n, pair[1]])
-	steps.append([TIER_SERVER, "server", true, "", "server-kind"])
-	steps.append_array([[TIER_SERVER, "server/addons", use_addon, addon_name, "server/addon"], [TIER_SERVER, "server/addon", use_addon, addon_name, ""]])
-	for pair in [["server/games", "server/game"], ["server/game", ""]]:
-		for n in names:
-			steps.append([TIER_SERVER, pair[0], true, n, pair[1]])
-	for step in steps:
-		if not step[2]:
-			continue
-		for root in _roots():
-			var d: String = root.path_join(step[1])
-			if step[3] != "":
-				d = d.path_join(step[3])
-			d = d.path_join(rel)
-			if not DirAccess.dir_exists_absolute(d):
-				continue
-			out[step[0]].append(d)
-			var mirror := ""
-			if step[4] == "server-kind":
-				if use_game:
-					mirror = root.path_join("server/game").path_join(game).path_join(rel)
-				elif use_addon:
-					mirror = root.path_join("server/addon").path_join(addon_name).path_join(rel)
-			elif step[4] != "":
-				mirror = root.path_join(step[4]).path_join(step[3]).path_join(rel)
-			if mirror != "":
-				_legacy_new[d] = mirror
-	return out
-
-
 ## Legacy server dir -> its mirrored counterpart (empty when the set has no addon or game: then it is not legacy).
 var _legacy_new: Dictionary = {}
-
-
-## False when [param p] sits in an old plural dir or a pre-mirror `cfg/server/<kind>/` and [GSCfgLegacy] says not to read it.
-func _legacy_ok(dir: String, p: String) -> bool:
-	if not _legacy_new.has(dir):
-		return true
-	var new_dir: String = _legacy_new[dir]
-	if new_dir == "":
-		return true
-	return GSCfgLegacy.find(p, new_dir.path_join(p.trim_prefix(dir + "/"))) == p
-
-
-## [{path, tier}] for [param id], weakest first.
-func _files_for(id: String) -> Array:
-	var out: Array = []
-	var tiers := _tier_dirs()
-	for tier in [TIER_ADDON, TIER_GAME, TIER_USER, TIER_SERVER]:
-		for d in tiers[tier]:
-			for p in [d.path_join(id + "." + EXTENSION), d.path_join(id).path_join(id + "." + EXTENSION), d.path_join(id).path_join(FOLDER_FILE + "." + EXTENSION)]:
-				if FileAccess.file_exists(p) and _legacy_ok(d, p):
-					out.append({"path": p, "tier": tier})
-	return out
 
 
 func _fail(code: String, id: String, msg: String) -> GSResult:
