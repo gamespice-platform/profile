@@ -165,6 +165,8 @@ func _test_merge() -> void:
 func _test_tiers() -> void:
 	_section("Addon < game < server tiers")
 	_clean()
+	# The old cfg paths below are read only until GSCfgLegacy.REMOVE_AFTER, so the date is pinned.
+	GSCfgLegacy.today_override = GSCfgLegacy.REMOVE_AFTER
 	_addon("npc/orc.yml", "name: AddonOrc\nhealth: 100\nspeed: 2.0\n")
 	_gamef("npc/orc.yml", "health: 150\nname: GameOrc\n")
 	_w("server/npc/orc.yml", "health: 175\n")
@@ -223,6 +225,7 @@ func _test_plural_legacy() -> void:
 	_section("Singular dirs are canonical; addons/, games/, server/addons/, server/games/ are read with one WARN")
 	_clean()
 	GSCfgLegacy.reset()
+	GSCfgLegacy.today_override = GSCfgLegacy.REMOVE_AFTER
 	_addon("npc/orc.yml", "health: 100\n")
 	_check(_mk().load_profile("orc").value.get_value("health") == 100 and GSCfgLegacy.warned_count() == 0, "a singular addon file is read with no warning")
 	_clean()
