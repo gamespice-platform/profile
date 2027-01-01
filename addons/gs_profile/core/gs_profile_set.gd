@@ -72,6 +72,20 @@ static func create(p_addon: String, p_game: String, p_rel_path: String, p_schema
 	return s
 
 
+## Script methods over the native ones, so that a subclass override (a weapon group, a workbench view)
+## is what a typed caller runs: GDScript binds a call to a native method name straight to the native method.
+func list_ids() -> PackedStringArray:
+	return stock_list_ids()
+
+
+func has_id(id: String) -> bool:
+	return stock_has_id(id)
+
+
+func clear_cache() -> void:
+	stock_clear_cache()
+
+
 ## One schema entry. [param opts] may hold `min`, `max`, `enum` (Array) and `required` (bool).
 ## [param type] is int, float, string, bool, list, dict or any.
 static func field(p_name: String, type: String, default: Variant = null, opts: Dictionary = {}) -> Dictionary:
