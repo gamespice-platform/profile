@@ -78,7 +78,7 @@ func list_ids() -> PackedStringArray:
 	return stock_list_ids()
 
 
-func has_id(id: String) -> bool:
+func has_id(id: String) -> bool:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	return stock_has_id(id)
 
 
